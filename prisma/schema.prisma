@@ -1,0 +1,135 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  username  String   @unique
+  name      String
+  password  String
+  role      Role     @default(EXPERTO)
+  activo    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  proyectosCreados Proyecto[]
+  auditLogs        AuditLog[]
+}
+
+enum Role {
+  ADMIN
+  EXPERTO
+}
+
+model Proyecto {
+  id              String         @id @default(cuid())
+  proyNum         Int            @unique @default(autoincrement())
+  codigoProyecto  String         @unique
+  nombreProyecto  String
+  estado          EstadoProyecto @default(EN_PLANEACION)
+  nombreTalento   String
+  numeroTalento   String
+  telefonoCelular String
+  tipo            TipoProyecto
+  nombreCentro    String?
+  actividad       String?
+  documentado     Boolean        @default(false)
+  urlRepositorio  String?
+
+  acta      Acta?
+  auditLogs AuditLog[]
+
+  creadoPorId String
+  creadoPor   User     @relation(fields: [creadoPorId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+enum EstadoProyecto {
+  EN_PLANEACION
+  EN_EJECUCION
+  FINALIZADO
+}
+
+enum TipoProyecto {
+  EXTERNO
+  COMERCIO
+  SENA
+  INTERNO
+}
+
+model Acta {
+  id         String   @id @default(cuid())
+  proyectoId String   @unique
+  proyecto   Proyecto @relation(fields: [proyectoId], references: [id], onDelete: Cascade)
+
+  numeroActa   String
+  ciudad       String
+  departamento String
+  fecha        DateTime
+  horaInicio   String
+  horaFin      String
+  lugarEnlace  String
+  direccion    String
+  regional     String
+  centro       String
+
+  nombreExperto String
+
+  codigoIdea           String
+  areaConocimiento     String
+  sublinea             String
+  trl                  String
+  fabricaProductividad Boolean @default(false)
+  emprendimientoSena   Boolean @default(false)
+  discapacidad         Boolean @default(false)
+  articuladoCti        Boolean @default(false)
+  esInterlocutor       Boolean @default(true)
+
+  objetivoGeneral      String   @db.Text
+  objetivosEspecificos String[]
+  alcance              String   @db.Text
+
+  piPersonas   String
+  piEmpresas   String @default("No se encontraron personas dueñas de la propiedad intelectual.")
+  piGrupos     String @default("No se encontraron personas dueñas de la propiedad intelectual.")
+  conclusiones String @default("Se fijan alcance y objetivos entre el talento y experto participantes de la reunión.")
+
+  // Compromisos
+  compromisoActividad   String?
+  compromisoFecha       String?
+  compromisoResponsable String?
+  compromisoFirmaAplica Boolean @default(false)
+
+  // Asistentes
+  talentoDependencia String?
+  talentoAprueba     String?
+  expertoDependencia String?
+  expertoAprueba     String?
+
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id           String      @id @default(cuid())
+  proyectoId   String
+  proyecto     Proyecto    @relation(fields: [proyectoId], references: [id], onDelete: Cascade)
+  accion       AccionAudit
+  campo        String?
+  valorAntes   String?
+  valorDespues String?
+  descripcion  String?
+  userId       String
+  user         User        @relation(fields: [userId], references: [id])
+  timestamp    DateTime    @default(now())
+}
+
+enum AccionAudit {
+  CREAR
+  EDITAR
+  ELIMINAR
+}
